@@ -9,7 +9,10 @@ Repositorio utilizado para el curso de Backend de Coderhouse.
 |------------|-----|
 | Node.js (ESM) | Entorno de ejecución |
 | Express 5 | Servidor HTTP y ruteo |
-| MongoDB + Mongoose 9 | Persistencia de datos y modelado |
+| MongoDB Atlas + Mongoose 9 | Persistencia de datos y modelado |
+| express-handlebars | Vistas renderizadas en el servidor |
+| Socket.IO | Actualizaciones en tiempo real |
+| Zod | Validación de datos de entrada |
 | dotenv | Variables de entorno |
 
 ## Instalación
@@ -415,7 +418,9 @@ La vista `/bookings` también usa la paginación de la API: acepta `status`, `pa
 - `services_updated`: envía la lista de servicios al conectarse y en cada cambio de la colección.
 - `bookings_updated`: envía la lista de reservas (con los servicios populados) al conectarse y en cada cambio de la colección.
 
-El cliente está centralizado en `src/public/js/socket.js` y se sirve como `/js/socket.js`. Las vistas solo incluyen los scripts; la conexión, el escapado de HTML y el renderizado de las tarjetas en vivo viven en ese archivo.
+El cliente está centralizado en `src/public/js/socket.js` y se sirve como `/js/socket.js`. Las vistas solo incluyen los scripts; la conexión, el escapado de HTML, la paginación y el renderizado de las tarjetas en vivo viven en ese archivo.
+
+El panel en vivo pagina en el cliente. Ambos paneles usan `6` ítems por página, definidos con `data-page-size` en cada contenedor. Los controles **Anterior / Siguiente** están siempre visibles y se deshabilitan cuando no hay página anterior o siguiente, incluso si todos los ítems entran en una sola página. Además, conservan la página actual entre actualizaciones y, si un cambio reduce la cantidad de páginas, el panel se ajusta automáticamente a la última disponible.
 
 ## Endpoints
 

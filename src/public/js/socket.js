@@ -18,6 +18,95 @@
     })[c]);
 
   // ---------------------------------------------------------------------------
+  // Paginación del panel en vivo
+  // ---------------------------------------------------------------------------
+  // El tamaño de página se toma de data-page-size en cada contenedor, así la
+  // vista decide cuántos ítems mostrar sin tocar este archivo.
+  const readPageSize = (container, fallback) => {
+    const value = Number.parseInt(container?.dataset.pageSize ?? "", 10);
+    return Number.isInteger(value) && value > 0 ? value : fallback;
+  };
+
+  const paginationHtml = (page, totalPages, totalItems, label) => `
+    <nav class="pagination" aria-label="Paginación de ${label} en vivo">
+      <button type="button" class="pagination__link" data-page="prev"${
+        page === 1 ? " disabled" : ""
+      }>← Anterior</button>
+
+      <span class="pagination__info">
+        Página <strong>${page}</strong> de <strong>${totalPages}</strong>
+        · ${totalItems} ${label}
+      </span>
+
+      <button type="button" class="pagination__link" data-page="next"${
+        page === totalPages ? " disabled" : ""
+      }>Siguiente →</button>
+    </nav>`;
+
+  // Fábrica de paneles paginados: guarda los ítems recibidos por Socket.IO,
+  // recorta la página actual y vuelve a dibujar los controles al cambiar.
+  const createLivePanel = ({
+    containerId,
+    fallbackPageSize,
+    renderItems,
+    emptyText,
+    label,
+    wrapperClass,
+  }) => {
+    let items = [];
+    let page = 1;
+
+    const render = () => {
+      const container = document.getElementById(containerId);
+
+      if (!container) return;
+
+      if (items.length === 0) {
+        container.innerHTML = `<p class="empty-state">${emptyText}</p>`;
+        return;
+      }
+
+      const pageSize = readPageSize(container, fallbackPageSize);
+      const totalPages = Math.ceil(items.length / pageSize);
+
+      // Si una actualización reduce la cantidad de páginas, se ajusta a la última.
+      if (page > totalPages) page = totalPages;
+      if (page < 1) page = 1;
+
+      const start = (page - 1) * pageSize;
+      const pageItems = items.slice(start, start + pageSize);
+
+      // Los controles siempre están visibles; solo se deshabilitan en los extremos.
+      container.innerHTML =
+        `<div class="${wrapperClass}">${pageItems.map(renderItems).join("")}</div>` +
+        paginationHtml(page, totalPages, items.length, label);
+
+      container
+        .querySelector('[data-page="prev"]')
+        ?.addEventListener("click", () => {
+          if (page > 1) {
+            page -= 1;
+            render();
+          }
+        });
+
+      container
+        .querySelector('[data-page="next"]')
+        ?.addEventListener("click", () => {
+          if (page < totalPages) {
+            page += 1;
+            render();
+          }
+        });
+    };
+
+    return (data) => {
+      items = Array.isArray(data) ? data : [];
+      render();
+    };
+  };
+
+  // ---------------------------------------------------------------------------
   // Servicios
   // ---------------------------------------------------------------------------
   const serviceCardHtml = (s) => `
@@ -44,19 +133,14 @@
       </dl>
     </article>`;
 
-  const renderServices = (services) => {
-    const contenedor = document.getElementById("services-live");
-
-    if (!contenedor) return;
-
-    if (!services || services.length === 0) {
-      contenedor.innerHTML = '<p class="empty-state">No hay servicios.</p>';
-      return;
-    }
-
-    contenedor.innerHTML =
-      '<div class="services">' + services.map(serviceCardHtml).join("") + "</div>";
-  };
+  const renderServices = createLivePanel({
+    containerId: "services-live",
+    fallbackPageSize: 6,
+    renderItems: serviceCardHtml,
+    emptyText: "No hay servicios.",
+    label: "servicios",
+    wrapperClass: "services",
+  });
 
   socket.on("services_updated", renderServices);
 
@@ -118,19 +202,14 @@
       ${servicesHtml(b.services)}
     </article>`;
 
-  const renderBookings = (bookings) => {
-    const contenedor = document.getElementById("bookings-live");
-
-    if (!contenedor) return;
-
-    if (!bookings || bookings.length === 0) {
-      contenedor.innerHTML = '<p class="empty-state">No hay reservas.</p>';
-      return;
-    }
-
-    contenedor.innerHTML =
-      '<div class="bookings">' + bookings.map(bookingCardHtml).join("") + "</div>";
-  };
+  const renderBookings = createLivePanel({
+    containerId: "bookings-live",
+    fallbackPageSize: 6,
+    renderItems: bookingCardHtml,
+    emptyText: "No hay reservas.",
+    label: "reservas",
+    wrapperClass: "bookings",
+  });
 
   socket.on("bookings_updated", renderBookings);
 })();

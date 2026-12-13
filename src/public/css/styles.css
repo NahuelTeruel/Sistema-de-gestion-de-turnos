@@ -313,6 +313,25 @@ h2 {
     cursor: not-allowed;
 }
 
+/* Controles del panel en vivo: son <button> para no recargar la página. */
+button.pagination__link {
+    font-family: inherit;
+    line-height: inherit;
+    cursor: pointer;
+}
+
+button.pagination__link:disabled {
+    border-color: var(--line);
+    background: transparent;
+    color: var(--ink-faint);
+    cursor: not-allowed;
+}
+
+button.pagination__link:disabled:hover {
+    border-color: var(--line);
+    background: transparent;
+}
+
 .pagination__info {
     font-size: 14px;
     color: var(--ink-soft);
